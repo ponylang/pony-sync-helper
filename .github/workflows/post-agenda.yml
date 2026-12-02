@@ -11,7 +11,7 @@ jobs:
     name: Post sync agenda to Zulip
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/ponylang/pony-sync-helper-ci-builder:release
+      image: ghcr.io/ponylang/pony-sync-helper-ci-builder:nightly
     steps:
       - uses: actions/checkout@v6.0.2
       - name: Today's date
