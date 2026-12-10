@@ -24,7 +24,7 @@ jobs:
         run: |
           {
             echo 'AGENDA<<EOF'
-            ./pony-sync-helper --label "discuss during sync" --org ponylang --github_token "$PONY_SYNC_HELPER_GITHUB_TOKEN"
+            ./pony-sync-helper --label "discuss during sync" --org ponylang
             echo 'EOF'
           } >> "$GITHUB_ENV"
         env:
@@ -39,3 +39,14 @@ jobs:
           type: stream
           topic: ${{ env.DATE }}
           content: ${{ env.AGENDA }}
+      - name: Send alert on failure
+        if: ${{ failure() }}
+        uses: zulip/github-actions-zulip/send-message@bd8ec52de371d139ae8313661b7d8318c19266aa
+        with:
+          api-key: ${{ secrets.ZULIP_SCHEDULED_JOB_FAILURE_API_KEY }}
+          email: ${{ secrets.ZULIP_SCHEDULED_JOB_FAILURE_EMAIL }}
+          organization-url: 'https://ponylang.zulipchat.com/'
+          to: notifications
+          type: stream
+          topic: ${{ github.repository }} scheduled job failure
+          content: ${{ github.server_url}}/${{ github.repository }}/actions/runs/${{ github.run_id }} failed.

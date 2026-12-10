@@ -1,4 +1,5 @@
 use "cli"
+use ct = "constrained_types"
 use "net"
 use req = "github_rest_api/request"
 
@@ -8,8 +9,8 @@ actor Main
       try
         CommandSpec.leaf(
           "pony_sync_helper",
-          "Gather recently modified issues from repos or " +
-            "all repos in a project (defaults to last 7 days)",
+          "Gather the open issues and PRs with a label from all repos in " +
+            "an org",
           [
             OptionSpec.string(
               "github_token",
@@ -53,10 +54,25 @@ actor Main
     let show_empty = cmd.option("show_empty").bool()
     let label = cmd.option("label").string()
 
-    let creds =
-      req.Credentials(
-        TCPConnectAuth(env.root),
-        if token == "" then None else token end)
+    let github_token =
+      if token == "" then
+        None
+      else
+        match \exhaustive\ req.MakeGitHubToken(token)
+        | let t: req.GitHubToken => t
+        | let failure: ct.ValidationFailure =>
+          env.err.print(
+            "Invalid GitHub token from --github_token or " +
+              "PONY_SYNC_HELPER_GITHUB_TOKEN:")
+          for e in failure.errors().values() do
+            env.err.print(e)
+          end
+          env.exitcode(1)
+          return
+        end
+      end
+
+    let creds = req.Credentials(TCPConnectAuth(env.root), github_token)
 
     let helper =
       SyncHelper(
@@ -66,5 +82,6 @@ actor Main
         show_archived,
         show_empty,
         env.out,
-        env.err)
+        env.err,
+        {(code: I32) => env.exitcode(code) } val)
     helper.start()
