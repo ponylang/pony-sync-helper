@@ -59,6 +59,11 @@ actor SyncHelper
           continue
         end
         let name = repo.full_name
+        // GitHub pages by offset, so a repo added to the org during the walk
+        // can come back on two pages.
+        if _issues.contains(name) then
+          continue
+        end
         _repos.push(name)
         _issues(name) = Array[github.Issue]
         _prs(name) = Array[github.Issue]
@@ -83,11 +88,19 @@ actor SyncHelper
     | let pl: github.PaginatedList[github.Issue] =>
       for issue in pl.results.values() do
         try
+          let prs = _prs(repo)?
+          let issues = _issues(repo)?
+          // GitHub pages by offset, so an issue added to the list during the
+          // walk (created, labeled or reopened) can come back on two pages.
+          if _HasIssue(prs, issue.number) or _HasIssue(issues, issue.number)
+          then
+            continue
+          end
           match \exhaustive\ issue.pull_request
           | let _: github.IssuePullRequest =>
-            _prs(repo)?.push(issue)
+            prs.push(issue)
           | None =>
-            _issues(repo)?.push(issue)
+            issues.push(issue)
           end
         end
       end
@@ -168,3 +181,13 @@ actor SyncHelper
       _err.print("Status: " + r.status().string())
     end
     _exitcode(1)
+
+primitive _HasIssue
+  """
+  Returns whether `issues` holds an issue with `number`.
+  """
+  fun apply(issues: Array[github.Issue] box, number: I64): Bool =>
+    for i in issues.values() do
+      if i.number == number then return true end
+    end
+    false
