@@ -9,8 +9,8 @@ actor Main
       try
         CommandSpec.leaf(
           "pony_sync_helper",
-          "Gather recently modified issues from repos or " +
-            "all repos in a project (defaults to last 7 days)",
+          "Gather the open issues and PRs with a label from all repos in " +
+            "an org",
           [
             OptionSpec.string(
               "github_token",
