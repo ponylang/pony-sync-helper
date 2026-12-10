@@ -17,6 +17,7 @@ actor SyncHelper
   let _show_empty: Bool
   let _out: OutStream
   let _err: OutStream
+  let _exitcode: {(I32)} val
   let _repos: Array[String] = Array[String]
   let _issues: Map[String, Array[github.Issue]] =
     Map[String, Array[github.Issue]]
@@ -31,7 +32,8 @@ actor SyncHelper
     show_archived: Bool,
     show_empty: Bool,
     out: OutStream,
-    err: OutStream)
+    err: OutStream,
+    exitcode: {(I32)} val)
   =>
     _creds = creds
     _org = org
@@ -40,6 +42,7 @@ actor SyncHelper
     _show_empty = show_empty
     _out = out
     _err = err
+    _exitcode = exitcode
 
   be start() =>
     let p = github.GetOrganizationRepositories(_org, _creds)
@@ -70,7 +73,7 @@ actor SyncHelper
         _fetch_issues()
       end
     | let e: req.RequestError =>
-      _print_error(e)
+      _print_error("fetching repositories for " + _org, e)
     end
 
   be issues_page(repo: String,
@@ -101,7 +104,7 @@ actor SyncHelper
         end
       end
     | let e: req.RequestError =>
-      _print_error(e)
+      _print_error("fetching issues for " + repo, e)
     end
 
   fun ref _fetch_issues() =>
@@ -154,8 +157,14 @@ actor SyncHelper
     end
     _out.print("\n".join(output.values()))
 
-  fun _print_error(e: req.RequestError) =>
-    _err.print("ERROR!")
-    _err.print("Status: " + e.status.string())
-    _err.print(e.response_body)
-    _err.print(e.message)
+  fun _print_error(context: String, e: req.RequestError) =>
+    _err.print("ERROR " + context + "!")
+    _err.print(e.message())
+    match e
+    | let s: (req.UnexpectedStatus | req.RateLimited) =>
+      _err.print("Status: " + s.status().string())
+      _err.print(s.response_body())
+    | let r: req.RedirectRefused =>
+      _err.print("Status: " + r.status().string())
+    end
+    _exitcode(1)

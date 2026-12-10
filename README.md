@@ -8,6 +8,8 @@ This is a tool for generating a list of issues from Pony repositories. It's prim
 
 ponyc 0.79.0 or later is required.
 
+The program verifies GitHub's TLS certificate, so the system's CA certificates must be installed where your TLS library looks for them by default.
+
 ## Building
 
 It relies on SSL, so you must pass an SSL version to use: `-Dopenssl_3.0.x`,
