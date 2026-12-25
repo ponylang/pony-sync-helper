@@ -21,24 +21,15 @@ jobs:
           corral fetch
           corral run -- ponyc -Dlibressl
       - name: Run sync-helper
-        run: |
-          {
-            echo 'AGENDA<<EOF'
-            ./pony-sync-helper --label "discuss during sync" --org ponylang
-            echo 'EOF'
-          } >> "$GITHUB_ENV"
+        run: ./pony-sync-helper --label "discuss during sync" --org ponylang > agenda.md
         env:
           PONY_SYNC_HELPER_GITHUB_TOKEN: ${{ secrets.PONYLANG_MAIN_API_TOKEN }}
       - name: Post agenda
-        uses: zulip/github-actions-zulip/send-message@bd8ec52de371d139ae8313661b7d8318c19266aa
-        with:
-          api-key: ${{ secrets.ZULIP_SYNC_EVENT_API_KEY }}
-          email: ${{ secrets.ZULIP_SYNC_EVENT_EMAIL }}
-          organization-url: 'https://ponylang.zulipchat.com/'
-          to: sync
-          type: stream
-          topic: ${{ env.DATE }}
-          content: ${{ env.AGENDA }}
+        run: python3 post_agenda.py --channel sync --topic "$DATE" --input agenda.md
+        env:
+          ZULIP_API_KEY: ${{ secrets.ZULIP_SYNC_EVENT_API_KEY }}
+          ZULIP_EMAIL: ${{ secrets.ZULIP_SYNC_EVENT_EMAIL }}
+          ZULIP_SITE: 'https://ponylang.zulipchat.com/'
       - name: Send alert on failure
         if: ${{ failure() }}
         uses: zulip/github-actions-zulip/send-message@bd8ec52de371d139ae8313661b7d8318c19266aa
