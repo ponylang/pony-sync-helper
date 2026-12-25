@@ -142,6 +142,11 @@ actor SyncHelper
       end
     end
 
+  // Coupled to post_agenda.py:parse_agenda. Each repository starts with
+  // "**<repo>**", sections start with "* <name>: <count>", items follow
+  // indented, and a blank line separates repositories. Changing this layout
+  // causes post_agenda.py to lose repository and section continuation headers
+  // when splitting oversized messages.
   fun _output() =>
     let output = Array[String]
     let int = Interpolate("  * {} ([{}]({}))")
