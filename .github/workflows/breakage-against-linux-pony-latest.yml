@@ -34,32 +34,6 @@ jobs:
           topic: ${{ github.repository }} scheduled job failure
           content: ${{ github.server_url}}/${{ github.repository }}/actions/runs/${{ github.run_id }} failed.
 
-  rebuild-good-first-issues:
-    name: Update "good first issues" image
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6.0.2
-      - name: Login to GitHub Container Registry
-        # v2.2.0
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push
-        run: bash .ci-dockerfiles/good-first-issues/build-and-push.bash
-      - name: Send alert on failure
-        if: ${{ failure() }}
-        uses: zulip/github-actions-zulip/send-message@bd8ec52de371d139ae8313661b7d8318c19266aa
-        with:
-          api-key: ${{ secrets.ZULIP_SCHEDULED_JOB_FAILURE_API_KEY }}
-          email: ${{ secrets.ZULIP_SCHEDULED_JOB_FAILURE_EMAIL }}
-          organization-url: 'https://ponylang.zulipchat.com/'
-          to: notifications
-          type: stream
-          topic: ${{ github.repository }} scheduled job failure
-          content: ${{ github.server_url}}/${{ github.repository }}/actions/runs/${{ github.run_id }} failed.
-
   vs-ponyc-main-linux:
     name: Verify main against ponyc main on Linux
     needs:
@@ -90,13 +64,6 @@ jobs:
     name: Prune untagged images
     runs-on: ubuntu-latest
 
-    strategy:
-      fail-fast: false
-      matrix:
-        image:
-          - pony-sync-helper-ci-builder
-          - pony-sync-helper-ci-good-first-issues
-
     steps:
       - name: Prune
         # v3.1.0
@@ -104,7 +71,7 @@ jobs:
         with:
           account: ponylang
           token: ${{ secrets.GITHUB_TOKEN }}
-          image-names: ${{ matrix.image }}
+          image-names: pony-sync-helper-ci-builder
           tag-selection: untagged
           cut-off: 1d
       - name: Send alert on failure
