@@ -3,7 +3,7 @@
   "deps": [
     {
       "locator": "github.com/ponylang/github_rest_api.git",
-      "version": "0.16.0"
+      "version": "a3f4a6e6669c55959916bbf2e7d4df7bdb933481"
     }
   ],
   "info": {
